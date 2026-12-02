@@ -756,44 +756,66 @@ function OpenHubUI:CreateWindow(config)
         Name = "OpenButton",
         AnchorPoint = Vector2.new(0.5, 0),
         Position = UDim2.new(0.5, 0, 0, topInset + 6),
-        Size = UDim2.fromOffset(168, 40),
+        Size = UDim2.fromOffset(188, 50),
         BackgroundColor3 = theme.Panel,
-        BackgroundTransparency = 0.05,
+        BackgroundTransparency = 0.08,
         Text = "",
         AutoButtonColor = false,
         Active = true,
         Visible = false,
+        ClipsDescendants = true,
         ZIndex = 50
     }, gui)
-    corner(openButton, 11)
-    stroke(openButton, theme.Accent, 0.4, 1.2)
+    corner(openButton, 13)
+    stroke(openButton, theme.Accent, 0.35, 1.35)
+
+    local openBg = make("ImageLabel", {
+        Name = "BackgroundImage",
+        BackgroundTransparency = 1,
+        Size = UDim2.fromScale(1, 1),
+        Image = "",
+        ImageTransparency = 0.55,
+        ScaleType = Enum.ScaleType.Crop,
+        ZIndex = 50
+    }, openButton)
+    corner(openBg, 13)
+
+    local openShade = make("Frame", {
+        Name = "Shade",
+        BackgroundColor3 = theme.Panel,
+        BackgroundTransparency = 0.35,
+        Size = UDim2.fromScale(1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 51
+    }, openButton)
+    corner(openShade, 13)
 
     local openIcon = make("ImageButton", {
         Name = "Icon",
         BackgroundTransparency = 1,
         AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 10, 0.5, 0),
-        Size = UDim2.fromOffset(22, 22),
+        Position = UDim2.new(0, 14, 0.5, 0),
+        Size = UDim2.fromOffset(26, 26),
         Image = assetId(config.OpenButtonIcon or config.Icon or "6031097225"),
         ImageColor3 = theme.Accent,
         AutoButtonColor = false,
         Active = true,
-        ZIndex = 52
+        ZIndex = 53
     }, openButton)
 
     local openTitle = make("TextLabel", {
         Name = "OpenTitle",
         BackgroundTransparency = 1,
         AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 38, 0.5, 0),
-        Size = UDim2.fromOffset(122, 22),
+        Position = UDim2.new(0, 48, 0.5, 0),
+        Size = UDim2.fromOffset(128, 24),
         Text = "Open Window",
         Font = Enum.Font.GothamBold,
-        TextSize = 12,
+        TextSize = 14,
         TextColor3 = theme.Text,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextYAlignment = Enum.TextYAlignment.Center,
-        ZIndex = 51
+        ZIndex = 52
     }, openButton)
 
     local minimized = false
@@ -1025,7 +1047,9 @@ function OpenHubUI:CreateWindow(config)
         nav.BackgroundColor3 = theme.Panel
         nav.BackgroundTransparency = state.Glass
         openButton.BackgroundColor3 = theme.Panel
+        openShade.BackgroundColor3 = theme.Panel
         openIcon.ImageColor3 = theme.Accent
+        openTitle.TextColor3 = theme.Text
         logo.ImageColor3 = theme.Accent
         for _, grip in ipairs(resizeVisuals) do
             grip.BackgroundColor3 = theme.Text
@@ -1090,6 +1114,11 @@ function OpenHubUI:CreateWindow(config)
         bg.Image = image or ""
         bg.ImageTransparency = math.clamp(tonumber(options.Transparency) or 0.7, 0, 1)
         bg.ScaleType = options.ScaleType == "Fit" and Enum.ScaleType.Fit or Enum.ScaleType.Crop
+        if openBg then
+            openBg.Image = bg.Image
+            openBg.ImageTransparency = math.clamp(tonumber(options.Transparency) or 0.55, 0.2, 0.85)
+            openBg.ScaleType = bg.ScaleType
+        end
         return bg.Image ~= ""
     end
 

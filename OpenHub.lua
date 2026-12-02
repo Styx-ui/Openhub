@@ -469,6 +469,7 @@ function OpenHubUI:CreateWindow(config)
         TextColor3 = theme.Text,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
+        Active = true,
         ZIndex = 4
     }, header)
 
@@ -483,6 +484,7 @@ function OpenHubUI:CreateWindow(config)
         TextColor3 = theme.Muted,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
+        Active = true,
         ZIndex = 4
     }, header)
 
@@ -744,15 +746,17 @@ function OpenHubUI:CreateWindow(config)
 
     local topInset = 36
     pcall(function()
-        topInset = math.max(36, GuiService:GetGuiInset().Y)
+        local inset = GuiService:GetGuiInset()
+        if inset and inset.Y then
+            topInset = math.clamp(inset.Y, 24, 56)
+        end
     end)
-    local openY = topInset + 10
 
     local openButton = make("TextButton", {
         Name = "OpenButton",
         AnchorPoint = Vector2.new(0.5, 0),
-        Position = UDim2.new(0.5, 0, 0, openY),
-        Size = UDim2.fromOffset(176, 42),
+        Position = UDim2.new(0.5, 0, 0, topInset + 6),
+        Size = UDim2.fromOffset(158, 40),
         BackgroundColor3 = theme.Panel,
         BackgroundTransparency = 0.05,
         Text = "",
@@ -761,15 +765,15 @@ function OpenHubUI:CreateWindow(config)
         Visible = config.OpenButton ~= false,
         ZIndex = 50
     }, gui)
-    corner(openButton, 12)
-    stroke(openButton, theme.Accent, 0.4, 1.25)
+    corner(openButton, 11)
+    stroke(openButton, theme.Accent, 0.4, 1.2)
 
     local openIcon = make("ImageButton", {
         Name = "Icon",
         BackgroundTransparency = 1,
         AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 12, 0.5, 0),
-        Size = UDim2.fromOffset(22, 22),
+        Position = UDim2.new(0, 10, 0.5, 0),
+        Size = UDim2.fromOffset(20, 20),
         Image = assetId(config.OpenButtonIcon or config.Icon or "6031097225"),
         ImageColor3 = theme.Accent,
         AutoButtonColor = false,
@@ -781,14 +785,13 @@ function OpenHubUI:CreateWindow(config)
         Name = "OpenTitle",
         BackgroundTransparency = 1,
         AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 42, 0.5, 0),
-        Size = UDim2.new(1, -54, 0, 20),
+        Position = UDim2.new(0, 36, 0.5, 0),
+        Size = UDim2.fromOffset(112, 20),
         Text = "Open Window",
         Font = Enum.Font.GothamBold,
-        TextSize = 13,
+        TextSize = 12,
         TextColor3 = theme.Text,
         TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd,
         ZIndex = 51
     }, openButton)
 
@@ -864,7 +867,7 @@ function OpenHubUI:CreateWindow(config)
             local size = openButton.AbsoluteSize
             local topLeft = input.Position - openDragOffset
             local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
-            local minY = topInset + 4
+            local minY = topInset + 2
             local x = math.clamp(topLeft.X + size.X * 0.5, size.X * 0.5, math.max(size.X * 0.5, vp.X - size.X * 0.5))
             local y = math.clamp(topLeft.Y, minY, math.max(minY, vp.Y - size.Y - 4))
             openButton.Position = UDim2.fromOffset(x, y)
@@ -873,25 +876,27 @@ function OpenHubUI:CreateWindow(config)
     end)
 
     local dragging = false
-    local dragOffset = Vector2.new()
-    dragSurface.InputBegan:Connect(function(input)
+    local dragStart = Vector2.new()
+    local startPos = UDim2.fromScale(0.5, 0.5)
+    local function beginDrag(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
-            local center = root.AbsolutePosition + root.AbsoluteSize * 0.5
-            dragOffset = input.Position - center
+            dragStart = input.Position
+            startPos = root.Position
         end
-    end)
+    end
+    dragSurface.InputBegan:Connect(beginDrag)
+    header.InputBegan:Connect(beginDrag)
+    title.InputBegan:Connect(beginDrag)
+    subtitle.InputBegan:Connect(beginDrag)
 
     UserInputService.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            local center = input.Position - dragOffset
-            local size = root.AbsoluteSize
-            local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
-            local halfX, halfY = size.X * 0.5, size.Y * 0.5
-            local x = math.clamp(center.X, halfX, math.max(halfX, vp.X - halfX))
-            local y = math.clamp(center.Y, halfY, math.max(halfY, vp.Y - halfY))
-            root.Position = UDim2.fromOffset(x, y)
-        end
+        if not dragging then return end
+        if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
+        local s = scale.Scale
+        if not s or s <= 0 then s = 1 end
+        local delta = (input.Position - dragStart) / s
+        root.Position = UDim2.fromOffset(startPos.X.Offset + delta.X, startPos.Y.Offset + delta.Y)
     end)
 
     local resizeHandles = {}

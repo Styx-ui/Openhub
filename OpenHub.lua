@@ -1,5 +1,5 @@
 local OpenHubUI = {}
-OpenHubUI.Version = "3.0.0"
+OpenHubUI.Version = "3.0.1"
 OpenHubUI.Icons = {}
 OpenHubUI.IconSources = {
     "https://raw.githubusercontent.com/Styx-ui/Openhub/refs/heads/main/Icons.lua",
@@ -461,12 +461,13 @@ function OpenHubUI:CreateWindow(config)
         Name = "Title",
         BackgroundTransparency = 1,
         Position = UDim2.fromOffset(config.Icon and 52 or 18, 9),
-        Size = UDim2.new(1, -140, 0, 22),
+        Size = UDim2.new(1, -150, 0, 22),
         Font = Enum.Font.GothamBold,
         Text = config.Title or "OpenHub",
         TextSize = 16,
         TextColor3 = theme.Text,
         TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
         ZIndex = 4
     }, header)
 
@@ -474,12 +475,13 @@ function OpenHubUI:CreateWindow(config)
         Name = "Subtitle",
         BackgroundTransparency = 1,
         Position = UDim2.fromOffset(config.Icon and 53 or 19, 30),
-        Size = UDim2.new(1, -150, 0, 15),
+        Size = UDim2.new(1, -160, 0, 15),
         Font = Enum.Font.Gotham,
         Text = config.Subtitle or "Interface Suite",
         TextSize = 11,
         TextColor3 = theme.Muted,
         TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
         ZIndex = 4
     }, header)
 
@@ -585,7 +587,7 @@ function OpenHubUI:CreateWindow(config)
     local dragSurface = make("TextButton", {
         Name = "DragSurface",
         BackgroundTransparency = 1,
-        Size = UDim2.new(1, -112, 1, 0),
+        Size = UDim2.new(1, -120, 1, 0),
         Text = "",
         AutoButtonColor = false,
         Active = true,
@@ -706,7 +708,7 @@ function OpenHubUI:CreateWindow(config)
     local nav = make("ScrollingFrame", {
         Name = "Tabs",
         Position = UDim2.fromOffset(12, 64),
-        Size = UDim2.new(0, 142, 1, -78),
+        Size = UDim2.new(0, 154, 1, -78),
         BackgroundColor3 = theme.Panel,
         BackgroundTransparency = glass,
         BorderSizePixel = 0,
@@ -726,8 +728,8 @@ function OpenHubUI:CreateWindow(config)
 
     local content = make("Frame", {
         Name = "Content",
-        Position = UDim2.new(0, 162, 0, 64),
-        Size = UDim2.new(1, -176, 1, -78),
+        Position = UDim2.new(0, 176, 0, 64),
+        Size = UDim2.new(1, -190, 1, -78),
         BackgroundColor3 = theme.Panel,
         BackgroundTransparency = glass,
         BorderSizePixel = 0,
@@ -742,8 +744,8 @@ function OpenHubUI:CreateWindow(config)
     local openButton = make("TextButton", {
         Name = "OpenButton",
         AnchorPoint = Vector2.new(0.5, 0),
-        Position = UDim2.new(0.5, 0, 0, 16),
-        Size = UDim2.fromOffset(158, 46),
+        Position = UDim2.new(0.5, 0, 0, 18),
+        Size = UDim2.fromOffset(168, 44),
         BackgroundColor3 = theme.Panel,
         BackgroundTransparency = 0.08,
         Text = "",
@@ -829,15 +831,20 @@ function OpenHubUI:CreateWindow(config)
     local openDragMoved = false
     local openDragStart
     local openDragOffset
+    openButton.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            openDragging = true
+            openDragMoved = false
+            openDragStart = input.Position
+            openDragOffset = input.Position - openButton.AbsolutePosition
+        end
+    end)
     openIcon.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             openDragging = true
             openDragMoved = false
             openDragStart = input.Position
             openDragOffset = input.Position - openButton.AbsolutePosition
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then openDragging = false end
-            end)
         end
     end)
     UserInputService.InputChanged:Connect(function(input)
@@ -846,31 +853,32 @@ function OpenHubUI:CreateWindow(config)
             if delta.Magnitude > 4 then openDragMoved = true end
             local size = openButton.AbsoluteSize
             local topLeft = input.Position - openDragOffset
-            local x = topLeft.X + size.X / 2
-            local y = topLeft.Y
+            local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
+            local x = math.clamp(topLeft.X + size.X * 0.5, size.X * 0.5, math.max(size.X * 0.5, vp.X - size.X * 0.5))
+            local y = math.clamp(topLeft.Y, 4, math.max(4, vp.Y - size.Y - 4))
             openButton.Position = UDim2.fromOffset(x, y)
             if openDragMoved then suppressOpenClick = true end
         end
     end)
 
-    local dragging, dragStart, dragOffset
+    local dragging = false
+    local dragOffset = Vector2.new()
     dragSurface.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
-            dragStart = input.Position
-            dragOffset = input.Position - root.AbsolutePosition
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then dragging = false end
-            end)
+            local center = root.AbsolutePosition + root.AbsoluteSize * 0.5
+            dragOffset = input.Position - center
         end
     end)
 
     UserInputService.InputChanged:Connect(function(input)
         if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local center = input.Position - dragOffset
             local size = root.AbsoluteSize
-            local topLeft = input.Position - dragOffset
-            local x = topLeft.X + size.X / 2
-            local y = topLeft.Y + size.Y / 2
+            local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
+            local halfX, halfY = size.X * 0.5, size.Y * 0.5
+            local x = math.clamp(center.X, halfX, math.max(halfX, vp.X - halfX))
+            local y = math.clamp(center.Y, halfY, math.max(halfY, vp.Y - halfY))
             root.Position = UDim2.fromOffset(x, y)
         end
     end)
@@ -962,7 +970,9 @@ function OpenHubUI:CreateWindow(config)
 
     UserInputService.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
             _drag = nil
+            openDragging = false
         end
     end)
 
@@ -1233,22 +1243,23 @@ function OpenHubUI:CreateWindow(config)
 
         local lbl = make("TextLabel", {
             BackgroundTransparency = 1,
-            Position = UDim2.fromOffset(26, 6),
-            Size = UDim2.new(1, -52, 0, 16),
+            Position = UDim2.fromOffset(26, 5),
+            Size = UDim2.new(1, -50, 0, 18),
             Text = string.upper(cfg.Name or "GROUP"),
             Font = Enum.Font.GothamBold,
             TextSize = 10,
             TextColor3 = theme.Muted,
             TextXAlignment = Enum.TextXAlignment.Left,
-            TextTransparency = 0.15,
+            TextTransparency = 0.1,
+            TextTruncate = Enum.TextTruncate.AtEnd,
             ZIndex = 5
         }, button)
 
         local arrow = make("ImageLabel", {
-            AnchorPoint = Vector2.new(1, 0),
+            AnchorPoint = Vector2.new(1, 0.5),
             BackgroundTransparency = 1,
-            Position = UDim2.new(1, -5, 0, 6),
-            Size = UDim2.fromOffset(16, 16),
+            Position = UDim2.new(1, -4, 0.5, 0),
+            Size = UDim2.fromOffset(14, 14),
             Image = assetId("chevron-up"),
             ImageColor3 = theme.Muted,
             ZIndex = 6
@@ -1323,6 +1334,7 @@ function OpenHubUI:CreateWindow(config)
             TextSize = 12,
             TextColor3 = theme.Muted,
             TextXAlignment = Enum.TextXAlignment.Left,
+            TextTruncate = Enum.TextTruncate.AtEnd,
             ZIndex = 5
         }, button)
 
@@ -1340,7 +1352,7 @@ function OpenHubUI:CreateWindow(config)
         }, contentPages)
         pad(page, 12, 12, 12, 12)
         make("UIListLayout", {
-            Padding = UDim.new(0, 8),
+            Padding = UDim.new(0, 10),
             SortOrder = Enum.SortOrder.LayoutOrder
         }, page)
 
@@ -1628,7 +1640,7 @@ function OpenHubUI:CreateWindow(config)
             function item:UpdateTheme(t)
                 frame.BackgroundColor3 = t.Surface
                 txt.TextColor3 = t.Text
-                arrow.TextColor3 = t.Muted
+                arrow.ImageColor3 = t.Muted
             end
             return addElement(item)
         end
@@ -1886,19 +1898,22 @@ function OpenHubUI:CreateWindow(config)
                 Font = Enum.Font.Gotham,
                 TextSize = 11,
                 TextColor3 = theme.Text,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                TextTruncate = Enum.TextTruncate.AtEnd,
                 AutoButtonColor = false,
                 ZIndex = 6
             }, frame)
             corner(chosen, 7)
+            pad(chosen, 10, 28, 0, 0)
             local chosenArrow = make("ImageLabel", {
                 AnchorPoint = Vector2.new(1, 0.5),
                 BackgroundTransparency = 1,
-                Position = UDim2.new(1, -16, 0.5, 0),
+                Position = UDim2.new(1, -8, 0.5, 0),
                 Size = UDim2.fromOffset(14, 14),
                 Image = assetId("chevron-down"),
                 ImageColor3 = theme.Muted,
                 ZIndex = 7
-            }, frame)
+            }, chosen)
 
             local list = make("Frame", {
                 Name = "DropdownPopup",
@@ -2655,21 +2670,24 @@ function OpenHubUI:CreateWindow(config)
                 BackgroundTransparency = 0.55,
                 Text = "Select",
                 Font = Enum.Font.Gotham,
-                TextSize = 10,
+                TextSize = 11,
                 TextColor3 = theme.Text,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                TextTruncate = Enum.TextTruncate.AtEnd,
                 AutoButtonColor = false,
                 ZIndex = 6
             }, frame)
             corner(chosen, 7)
+            pad(chosen, 10, 28, 0, 0)
             local chosenArrow = make("ImageLabel", {
                 AnchorPoint = Vector2.new(1, 0.5),
                 BackgroundTransparency = 1,
-                Position = UDim2.new(1, -16, 0.5, 0),
+                Position = UDim2.new(1, -8, 0.5, 0),
                 Size = UDim2.fromOffset(14, 14),
                 Image = assetId("chevron-down"),
                 ImageColor3 = theme.Muted,
                 ZIndex = 7
-            }, frame)
+            }, chosen)
 
             local popup = make("Frame", {
                 BackgroundColor3 = theme.Panel,

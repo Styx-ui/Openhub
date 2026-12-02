@@ -174,6 +174,7 @@ local UserInputService = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local CoreGui = game:GetService("CoreGui")
 local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
 
 local function make(class, props, parent)
     local obj = Instance.new(class)
@@ -741,45 +742,54 @@ function OpenHubUI:CreateWindow(config)
 
     local contentPages = make("Folder", {Name = "Pages"}, content)
 
+    local topInset = 36
+    pcall(function()
+        topInset = math.max(36, GuiService:GetGuiInset().Y)
+    end)
+    local openY = topInset + 10
+
     local openButton = make("TextButton", {
         Name = "OpenButton",
         AnchorPoint = Vector2.new(0.5, 0),
-        Position = UDim2.new(0.5, 0, 0, 18),
-        Size = UDim2.fromOffset(168, 44),
+        Position = UDim2.new(0.5, 0, 0, openY),
+        Size = UDim2.fromOffset(176, 42),
         BackgroundColor3 = theme.Panel,
-        BackgroundTransparency = 0.08,
+        BackgroundTransparency = 0.05,
         Text = "",
         AutoButtonColor = false,
         Active = true,
         Visible = config.OpenButton ~= false,
-        ZIndex = 20
+        ZIndex = 50
     }, gui)
-    corner(openButton, 13)
-    stroke(openButton, theme.Accent, 0.35, 1.2)
+    corner(openButton, 12)
+    stroke(openButton, theme.Accent, 0.4, 1.25)
 
     local openIcon = make("ImageButton", {
         Name = "Icon",
         BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(10, 9),
-        Size = UDim2.fromOffset(28, 28),
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 12, 0.5, 0),
+        Size = UDim2.fromOffset(22, 22),
         Image = assetId(config.OpenButtonIcon or config.Icon or "6031097225"),
         ImageColor3 = theme.Accent,
         AutoButtonColor = false,
         Active = true,
-        ZIndex = 22
+        ZIndex = 52
     }, openButton)
 
     local openTitle = make("TextLabel", {
         Name = "OpenTitle",
         BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(48, 0),
-        Size = UDim2.new(1, -58, 1, 0),
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 42, 0.5, 0),
+        Size = UDim2.new(1, -54, 0, 20),
         Text = "Open Window",
         Font = Enum.Font.GothamBold,
         TextSize = 13,
         TextColor3 = theme.Text,
         TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 21
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        ZIndex = 51
     }, openButton)
 
     local minimized = false
@@ -854,8 +864,9 @@ function OpenHubUI:CreateWindow(config)
             local size = openButton.AbsoluteSize
             local topLeft = input.Position - openDragOffset
             local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
+            local minY = topInset + 4
             local x = math.clamp(topLeft.X + size.X * 0.5, size.X * 0.5, math.max(size.X * 0.5, vp.X - size.X * 0.5))
-            local y = math.clamp(topLeft.Y, 4, math.max(4, vp.Y - size.Y - 4))
+            local y = math.clamp(topLeft.Y, minY, math.max(minY, vp.Y - size.Y - 4))
             openButton.Position = UDim2.fromOffset(x, y)
             if openDragMoved then suppressOpenClick = true end
         end

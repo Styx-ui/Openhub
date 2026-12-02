@@ -756,13 +756,13 @@ function OpenHubUI:CreateWindow(config)
         Name = "OpenButton",
         AnchorPoint = Vector2.new(0.5, 0),
         Position = UDim2.new(0.5, 0, 0, topInset + 6),
-        Size = UDim2.fromOffset(158, 40),
+        Size = UDim2.fromOffset(168, 40),
         BackgroundColor3 = theme.Panel,
         BackgroundTransparency = 0.05,
         Text = "",
         AutoButtonColor = false,
         Active = true,
-        Visible = config.OpenButton ~= false,
+        Visible = false,
         ZIndex = 50
     }, gui)
     corner(openButton, 11)
@@ -773,7 +773,7 @@ function OpenHubUI:CreateWindow(config)
         BackgroundTransparency = 1,
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, 10, 0.5, 0),
-        Size = UDim2.fromOffset(20, 20),
+        Size = UDim2.fromOffset(22, 22),
         Image = assetId(config.OpenButtonIcon or config.Icon or "6031097225"),
         ImageColor3 = theme.Accent,
         AutoButtonColor = false,
@@ -785,13 +785,14 @@ function OpenHubUI:CreateWindow(config)
         Name = "OpenTitle",
         BackgroundTransparency = 1,
         AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 36, 0.5, 0),
-        Size = UDim2.fromOffset(112, 20),
+        Position = UDim2.new(0, 38, 0.5, 0),
+        Size = UDim2.fromOffset(122, 22),
         Text = "Open Window",
         Font = Enum.Font.GothamBold,
         TextSize = 12,
         TextColor3 = theme.Text,
         TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Center,
         ZIndex = 51
     }, openButton)
 
@@ -806,16 +807,20 @@ function OpenHubUI:CreateWindow(config)
                 divider.Visible = true
                 minimizeIcon.Image = assetId("minus")
             end
+            openButton.Visible = false
             root.Visible = true
             root.Size = UDim2.fromOffset(winW * 0.94, winH * 0.94)
             tween(root, 0.3, {Size = UDim2.fromOffset(winW, winH)}, Enum.EasingStyle.Back)
-            tween(openButton, 0.2, {BackgroundTransparency = 0.15})
         else
             tween(root, 0.18, {Size = UDim2.fromOffset(winW * 0.9, winH * 0.9)}, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
             task.delay(0.19, function()
-                if not state.Open and root.Parent then root.Visible = false end
+                if not state.Open and root.Parent then
+                    root.Visible = false
+                    if config.OpenButton ~= false then
+                        openButton.Visible = true
+                    end
+                end
             end)
-            tween(openButton, 0.2, {BackgroundTransparency = 0.05})
         end
     end
 
@@ -844,14 +849,6 @@ function OpenHubUI:CreateWindow(config)
     local openDragMoved = false
     local openDragStart
     local openDragOffset
-    openButton.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            openDragging = true
-            openDragMoved = false
-            openDragStart = input.Position
-            openDragOffset = input.Position - openButton.AbsolutePosition
-        end
-    end)
     openIcon.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             openDragging = true

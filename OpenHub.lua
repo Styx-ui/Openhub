@@ -469,7 +469,6 @@ function OpenHubUI:CreateWindow(config)
         TextColor3 = theme.Text,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
-        Active = true,
         ZIndex = 4
     }, header)
 
@@ -484,7 +483,6 @@ function OpenHubUI:CreateWindow(config)
         TextColor3 = theme.Muted,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
-        Active = true,
         ZIndex = 4
     }, header)
 
@@ -897,25 +895,19 @@ function OpenHubUI:CreateWindow(config)
     local dragging = false
     local dragStart = Vector2.new()
     local startPos = UDim2.fromScale(0.5, 0.5)
-    local function beginDrag(input)
+    dragSurface.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
             dragStart = input.Position
             startPos = root.Position
         end
-    end
-    dragSurface.InputBegan:Connect(beginDrag)
-    header.InputBegan:Connect(beginDrag)
-    title.InputBegan:Connect(beginDrag)
-    subtitle.InputBegan:Connect(beginDrag)
+    end)
 
     UserInputService.InputChanged:Connect(function(input)
         if not dragging then return end
         if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
-        local s = scale.Scale
-        if not s or s <= 0 then s = 1 end
-        local delta = (input.Position - dragStart) / s
-        root.Position = UDim2.fromOffset(startPos.X.Offset + delta.X, startPos.Y.Offset + delta.Y)
+        local delta = input.Position - dragStart
+        root.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
     end)
 
     local resizeHandles = {}

@@ -769,7 +769,7 @@ function OpenHubUI:CreateWindow(config)
         Name = "OpenButton",
         AnchorPoint = Vector2.new(0.5, 0),
         Position = UDim2.new(0.5, 0, 0, topInset + 6),
-        Size = UDim2.fromOffset(188, 50),
+        Size = UDim2.fromOffset(146, 44),
         BackgroundColor3 = theme.Panel,
         BackgroundTransparency = 0.08,
         Text = "",
@@ -779,19 +779,21 @@ function OpenHubUI:CreateWindow(config)
         ClipsDescendants = true,
         ZIndex = 50
     }, gui)
-    corner(openButton, 13)
-    stroke(openButton, theme.Accent, 0.35, 1.35)
+    corner(openButton, 12)
+    local openStroke = stroke(openButton, theme.Accent, 0.35, 1.35)
 
+    local backgroundImage = config.OpenButtonBackgroundImage or config.OpenButtonImage or ""
     local openBg = make("ImageLabel", {
         Name = "BackgroundImage",
         BackgroundTransparency = 1,
         Size = UDim2.fromScale(1, 1),
-        Image = "",
-        ImageTransparency = 0.55,
+        Image = loadLocalImage(backgroundImage, config.OpenButtonBackgroundData) or "",
+        ImageTransparency = math.clamp(tonumber(config.OpenButtonBackgroundTransparency) or 0.55, 0, 1),
         ScaleType = Enum.ScaleType.Crop,
+        Visible = backgroundImage ~= "",
         ZIndex = 50
     }, openButton)
-    corner(openBg, 13)
+    corner(openBg, 12)
 
     local openShade = make("Frame", {
         Name = "Shade",
@@ -801,35 +803,63 @@ function OpenHubUI:CreateWindow(config)
         BorderSizePixel = 0,
         ZIndex = 51
     }, openButton)
-    corner(openShade, 13)
+    corner(openShade, 12)
 
-    local openIcon = make("ImageButton", {
-        Name = "Icon",
-        BackgroundTransparency = 1,
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 14, 0.5, 0),
-        Size = UDim2.fromOffset(26, 26),
-        Image = assetId(config.OpenButtonIcon or config.Icon or "6031097225"),
-        ImageColor3 = theme.Accent,
-        AutoButtonColor = false,
-        Active = true,
-        ZIndex = 53
-    }, openButton)
+    local customOpenIcon = config.OpenButtonIcon or config.Icon
+    local openIcon
+    if customOpenIcon then
+        openIcon = make("ImageLabel", {
+            Name = "Icon", BackgroundTransparency = 1,
+            Position = UDim2.fromOffset(12, 11), Size = UDim2.fromOffset(22, 22),
+            Image = assetId(customOpenIcon), ImageColor3 = theme.Accent, ZIndex = 53
+        }, openButton)
+    else
+        -- The Xero launcher mark: two clean diagonal bars, without a box or badge.
+        openIcon = make("Frame", {
+            Name = "XeroMark", BackgroundTransparency = 1,
+            Position = UDim2.fromOffset(12, 11), Size = UDim2.fromOffset(22, 22), ZIndex = 53
+        }, openButton)
+        for _, angle in ipairs({45, -45}) do
+            local bar = make("Frame", {
+                AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+                Size = UDim2.fromOffset(16, 2), Rotation = angle,
+                BackgroundColor3 = theme.Accent, BorderSizePixel = 0, ZIndex = 54
+            }, openIcon)
+            corner(bar, 2)
+        end
+    end
 
     local openTitle = make("TextLabel", {
         Name = "OpenTitle",
         BackgroundTransparency = 1,
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 48, 0.5, 0),
-        Size = UDim2.fromOffset(128, 24),
-        Text = "Open Window",
-        Font = Enum.Font.GothamBold,
-        TextSize = 14,
+        Position = UDim2.fromOffset(45, 5),
+        Size = UDim2.new(1, -55, 0, 20),
+        Text = tostring(config.OpenButtonTitle or "OPENHUB"),
+        Font = Enum.Font.GothamMedium,
+        TextSize = 11,
         TextColor3 = theme.Text,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextYAlignment = Enum.TextYAlignment.Center,
         ZIndex = 52
     }, openButton)
+    local openHint = make("TextLabel", {
+        Name = "OpenHint", BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(45, 25), Size = UDim2.new(1, -55, 0, 12),
+        Text = tostring(config.OpenButtonHint or "ABRIR PANEL"),
+        Font = Enum.Font.GothamMedium, TextSize = 8, TextColor3 = theme.Muted,
+        TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center,
+        ZIndex = 52
+    }, openButton)
+
+    local function tintOpenIcon(color)
+        if openIcon:IsA("ImageLabel") then
+            openIcon.ImageColor3 = color
+        else
+            for _, part in ipairs(openIcon:GetChildren()) do
+                if part:IsA("Frame") then part.BackgroundColor3 = color end
+            end
+        end
+    end
 
     local minimized = false
     local function setOpen(value)
@@ -884,14 +914,16 @@ function OpenHubUI:CreateWindow(config)
     local openDragMoved = false
     local openDragStart
     local openDragOffset
-    openIcon.InputBegan:Connect(function(input)
+    local function beginOpenDrag(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             openDragging = true
             openDragMoved = false
             openDragStart = input.Position
             openDragOffset = input.Position - openButton.AbsolutePosition
         end
-    end)
+    end
+    openButton.InputBegan:Connect(beginOpenDrag)
+    openIcon.InputBegan:Connect(beginOpenDrag)
     UserInputService.InputChanged:Connect(function(input)
         if openDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
             local delta = input.Position - openDragStart
@@ -1170,8 +1202,6 @@ function OpenHubUI:CreateWindow(config)
         minimize.TextColor3 = theme.Text
         closeIcon.ImageColor3 = theme.Text
         minimizeIcon.ImageColor3 = theme.Text
-        openTitle.TextColor3 = theme.Text
-        openIcon.ImageColor3 = theme.Accent
         searchButton.BackgroundColor3 = theme.Panel
         searchGlyph.ImageColor3 = theme.Text
         searchBox.BackgroundColor3 = theme.Surface
@@ -1187,8 +1217,10 @@ function OpenHubUI:CreateWindow(config)
         nav.BackgroundTransparency = state.Glass
         openButton.BackgroundColor3 = theme.Panel
         openShade.BackgroundColor3 = theme.Panel
-        openIcon.ImageColor3 = theme.Accent
         openTitle.TextColor3 = theme.Text
+        openHint.TextColor3 = theme.Muted
+        tintOpenIcon(theme.Accent)
+        openStroke.Color = theme.Accent
         logo.ImageColor3 = theme.Accent
         for _, grip in ipairs(resizeVisuals) do
             grip.BackgroundColor3 = theme.Text
@@ -2327,7 +2359,7 @@ function OpenHubUI:CreateWindow(config)
             }, frame)
             corner(inlineHex, 8)
             stroke(inlineHex, Color3.new(1, 1, 1), 0.88, 1)
-            local PANEL_H = 164
+            local PANEL_H = 142
 
             local PAD = 14
             local SVH = 100
@@ -2420,45 +2452,6 @@ function OpenHubUI:CreateWindow(config)
                 ZIndex = 1003
             }, hueTrack)
 
-            local alphaY = 184
-            local alphaTrack = make("Frame", {
-                Position = UDim2.fromOffset(PAD, alphaY),
-                Size = UDim2.new(1, -PAD * 2, 0, 12),
-                BackgroundColor3 = Color3.fromRGB(155, 155, 155),
-                BorderSizePixel = 0,
-                ZIndex = 1001
-            }, frame)
-            corner(alphaTrack, 6)
-            stroke(alphaTrack, Color3.new(1, 1, 1), 0.82, 0.8)
-            local alphaFill = make("Frame", {
-                Size = UDim2.fromScale(1, 1),
-                BackgroundColor3 = color,
-                BorderSizePixel = 0,
-                ZIndex = 1002
-            }, alphaTrack)
-            corner(alphaFill, 6)
-            make("UIGradient", {
-                Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0)})
-            }, alphaFill)
-            local alphaKnob = make("Frame", {
-                AnchorPoint = Vector2.new(0.5, 0.5),
-                Position = UDim2.new(alpha, 0, 0.5, 0),
-                Size = UDim2.fromOffset(12, 20),
-                BackgroundColor3 = Color3.new(1, 1, 1),
-                BorderSizePixel = 0,
-                ZIndex = 1003
-            }, alphaTrack)
-            corner(alphaKnob, 6)
-            stroke(alphaKnob, Color3.new(0, 0, 0), 0.14, 1)
-            local alphaHit = make("TextButton", {
-                Size = UDim2.fromScale(1, 1),
-                BackgroundTransparency = 1,
-                Text = "",
-                AutoButtonColor = false,
-                Active = true,
-                ZIndex = 1004
-            }, alphaTrack)
-
             local applyColor
 
             applyColor = function(fire)
@@ -2468,8 +2461,6 @@ function OpenHubUI:CreateWindow(config)
                 svBox.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
                 svKnob.Position = UDim2.new(sat, 0, 1 - val, 0)
                 hueKnob.Position = UDim2.new(h, 0, 0.5, 0)
-                alphaKnob.Position = UDim2.new(alpha, 0, 0.5, 0)
-                alphaFill.BackgroundColor3 = color
                 inlineHex.Text = string.format("#%02X%02X%02X", math.floor(color.R * 255), math.floor(color.G * 255), math.floor(color.B * 255))
                 if fire and cfg.Callback then task.spawn(cfg.Callback, color, alpha) end
             end
@@ -2482,7 +2473,7 @@ function OpenHubUI:CreateWindow(config)
             local function pointer(input)
                 return Vector2.new(input.Position.X, input.Position.Y)
             end
-            local svDrag, hueDrag, alphaDrag = false, false, false
+            local svDrag, hueDrag = false, false
             svHit.InputBegan:Connect(function(input)
                 if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
                     svDrag = true
@@ -2500,14 +2491,6 @@ function OpenHubUI:CreateWindow(config)
                     applyColor(true)
                 end
             end)
-            alphaHit.InputBegan:Connect(function(input)
-                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                    alphaDrag = true
-                    local rel = pointer(input) - alphaTrack.AbsolutePosition
-                    alpha = math.clamp(rel.X / math.max(alphaTrack.AbsoluteSize.X, 1), 0, 1)
-                    applyColor(true)
-                end
-            end)
             UserInputService.InputChanged:Connect(function(input)
                 if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
                 if svDrag then
@@ -2519,15 +2502,11 @@ function OpenHubUI:CreateWindow(config)
                     local rel = pointer(input) - hueTrack.AbsolutePosition
                     h = math.clamp(rel.X / math.max(hueTrack.AbsoluteSize.X, 1), 0, 1)
                     applyColor(true)
-                elseif alphaDrag then
-                    local rel = pointer(input) - alphaTrack.AbsolutePosition
-                    alpha = math.clamp(rel.X / math.max(alphaTrack.AbsoluteSize.X, 1), 0, 1)
-                    applyColor(true)
                 end
             end)
             UserInputService.InputEnded:Connect(function(input)
                 if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                    svDrag, hueDrag, alphaDrag = false, false, false
+                    svDrag, hueDrag = false, false
                 end
             end)
             inlineHex.FocusLost:Connect(function()

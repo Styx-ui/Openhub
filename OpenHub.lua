@@ -118,17 +118,17 @@ OpenHubUI.Themes = {
         Glass = 0.52
     },
     Sapphire = {
-        Background = Color3.fromRGB(5, 11, 28),
-        Panel = Color3.fromRGB(9, 21, 48),
-        Surface = Color3.fromRGB(16, 34, 73),
-        Accent = Color3.fromRGB(75, 151, 255),
-        Accent2 = Color3.fromRGB(116, 219, 255),
-        Text = Color3.fromRGB(240, 247, 255),
-        Muted = Color3.fromRGB(130, 155, 190),
-        Stroke = Color3.fromRGB(255, 255, 255),
-        Transparency = 0.20,
-        Acrylic = 0.42,
-        Glass = 0.52
+        Background = Color3.fromRGB(3, 10, 34),
+        Panel = Color3.fromRGB(7, 25, 67),
+        Surface = Color3.fromRGB(14, 43, 101),
+        Accent = Color3.fromRGB(55, 126, 255),
+        Accent2 = Color3.fromRGB(75, 207, 255),
+        Text = Color3.fromRGB(239, 248, 255),
+        Muted = Color3.fromRGB(145, 181, 222),
+        Stroke = Color3.fromRGB(75, 148, 255),
+        Transparency = 0.18,
+        Acrylic = 0.34,
+        Glass = 0.32
     },
     Sakura = {
         Background = Color3.fromRGB(20, 8, 20),
@@ -348,6 +348,17 @@ local function normalizeColor(value, fallback)
         end
     end
     return fallback
+end
+
+local function readableTextOn(color)
+    local function linear(channel)
+        if channel <= 0.04045 then return channel / 12.92 end
+        return ((channel + 0.055) / 1.055) ^ 2.4
+    end
+    local luminance = 0.2126 * linear(color.R) + 0.7152 * linear(color.G) + 0.0722 * linear(color.B)
+    local contrastBlack = (luminance + 0.05) / 0.05
+    local contrastWhite = 1.05 / (luminance + 0.05)
+    return contrastBlack >= contrastWhite and Color3.fromRGB(17, 24, 39) or Color3.new(1, 1, 1)
 end
 
 function OpenHubUI:CreateWindow(config)
@@ -2142,7 +2153,7 @@ function OpenHubUI:CreateWindow(config)
             local list = make("Frame", {
                 Name = "DropdownPopup",
                 BackgroundColor3 = theme.Panel,
-                BackgroundTransparency = 0.08,
+                BackgroundTransparency = 0.03,
                 ClipsDescendants = true,
                 Visible = false,
                 ZIndex = 7,
@@ -2182,14 +2193,16 @@ function OpenHubUI:CreateWindow(config)
                     if c:IsA("TextButton") then c:Destroy() end
                 end
                 for i, opt in ipairs(options) do
+                    local isSelected = tostring(opt) == tostring(selected)
+                    local restingTransparency = isSelected and 0.04 or 0.02
                     local b = make("TextButton", {
                         Size = UDim2.new(1, 0, 0, 28),
-                        BackgroundColor3 = theme.Accent,
-                        BackgroundTransparency = 0.92,
+                        BackgroundColor3 = isSelected and theme.Accent or theme.Surface,
+                        BackgroundTransparency = restingTransparency,
                         Text = "  " .. tostring(opt),
                         Font = Enum.Font.Gotham,
                         TextSize = 12,
-                        TextColor3 = theme.Text,
+                        TextColor3 = isSelected and readableTextOn(theme.Accent) or theme.Text,
                         TextXAlignment = Enum.TextXAlignment.Left,
                         AutoButtonColor = false,
                         LayoutOrder = i,
@@ -2197,10 +2210,10 @@ function OpenHubUI:CreateWindow(config)
                     }, scroll)
                     corner(b, 6)
                     b.MouseEnter:Connect(function()
-                        tween(b, 0.1, {BackgroundTransparency = 0.75})
+                        tween(b, 0.1, {BackgroundTransparency = 0})
                     end)
                     b.MouseLeave:Connect(function()
-                        tween(b, 0.1, {BackgroundTransparency = 0.92})
+                        tween(b, 0.1, {BackgroundTransparency = restingTransparency})
                     end)
                     b.MouseButton1Click:Connect(function()
                         selected = opt
@@ -2213,6 +2226,7 @@ function OpenHubUI:CreateWindow(config)
             rebuild()
 
             local function openList()
+                rebuild()
                 expanded = true
                 local popupH = math.min(#options, 6) * 31 + 14
                 list.Position = UDim2.fromOffset(10, 48)
@@ -2245,6 +2259,7 @@ function OpenHubUI:CreateWindow(config)
             function item:Set(v)
                 selected = v
                 chosen.Text = tostring(v)
+                rebuild()
                 if cfg.Callback then task.spawn(cfg.Callback, v) end
             end
             function item:Get() return selected end
@@ -2259,6 +2274,7 @@ function OpenHubUI:CreateWindow(config)
                 chosenArrow.ImageColor3 = t.Muted
                 list.BackgroundColor3 = t.Panel
                 scroll.ScrollBarImageColor3 = t.Accent
+                rebuild()
             end
             return addElement(item)
         end
@@ -2742,7 +2758,7 @@ function OpenHubUI:CreateWindow(config)
 
             local popup = make("Frame", {
                 BackgroundColor3 = theme.Panel,
-                BackgroundTransparency = 0.08,
+                BackgroundTransparency = 0.03,
                 ClipsDescendants = true,
                 Visible = false,
                 ZIndex = 500,
@@ -2794,11 +2810,11 @@ function OpenHubUI:CreateWindow(config)
                     local b = make("TextButton", {
                         Size = UDim2.new(1, 0, 0, 28),
                         BackgroundColor3 = isOn and theme.Accent or theme.Surface,
-                        BackgroundTransparency = isOn and 0.25 or 0.4,
+                        BackgroundTransparency = isOn and 0.04 or 0.06,
                         Text = tostring(opt),
                         Font = Enum.Font.Gotham,
                         TextSize = 11,
-                        TextColor3 = theme.Text,
+                        TextColor3 = isOn and readableTextOn(theme.Accent) or theme.Text,
                         TextXAlignment = Enum.TextXAlignment.Left,
                         AutoButtonColor = false,
                         LayoutOrder = i,

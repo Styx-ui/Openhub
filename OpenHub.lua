@@ -1910,6 +1910,7 @@ function OpenHubUI:CreateWindow(config)
             local expanded = false
 
             local frame = elementFrame(cfg.Name or "Dropdown", 44)
+            frame.ClipsDescendants = true
             local label = make("TextLabel", {
                 BackgroundTransparency = 1,
                 Position = UDim2.fromOffset(12, 0),
@@ -1955,9 +1956,10 @@ function OpenHubUI:CreateWindow(config)
                 BackgroundTransparency = 0.08,
                 ClipsDescendants = true,
                 Visible = false,
-                ZIndex = 500,
-                Size = UDim2.fromOffset(0, 0)
-            }, gui)
+                ZIndex = 20,
+                Position = UDim2.fromOffset(10, 48),
+                Size = UDim2.new(1, -20, 0, 0)
+            }, frame)
             corner(list, 10)
             stroke(list, Color3.new(1, 1, 1), 0.8, 1)
 
@@ -1979,7 +1981,8 @@ function OpenHubUI:CreateWindow(config)
 
             local function closeList()
                 expanded = false
-                tween(list, 0.15, {Size = UDim2.fromOffset(list.Size.X.Offset, 0)})
+                tween(list, 0.15, {Size = UDim2.new(1, -20, 0, 0)})
+                tween(frame, 0.18, {Size = UDim2.new(1, 0, 0, 44)})
                 task.delay(0.16, function()
                     if not expanded then list.Visible = false end
                 end)
@@ -2022,21 +2025,12 @@ function OpenHubUI:CreateWindow(config)
 
             local function openList()
                 expanded = true
-                local abs = chosen.AbsolutePosition
-                local absSize = chosen.AbsoluteSize
                 local popupH = math.min(#options, 6) * 31 + 14
-                local popupW = math.max(absSize.X, 160)
-                local rAbs = root.AbsolutePosition
-                local rSz = root.AbsoluteSize
-                local px = abs.X
-                local py = abs.Y + absSize.Y + 6
-                if py + popupH > rAbs.Y + rSz.Y - 8 then py = abs.Y - popupH - 6 end
-                px = math.clamp(px, rAbs.X + 4, rAbs.X + rSz.X - popupW - 4)
-                py = math.clamp(py, rAbs.Y + 54, rAbs.Y + rSz.Y - popupH - 4)
-                list.Position = UDim2.fromOffset(px, py)
-                list.Size = UDim2.fromOffset(popupW, 0)
+                list.Position = UDim2.fromOffset(10, 48)
+                list.Size = UDim2.new(1, -20, 0, 0)
                 list.Visible = true
-                tween(list, 0.18, {Size = UDim2.fromOffset(popupW, popupH)})
+                tween(frame, 0.2, {Size = UDim2.new(1, 0, 0, 54 + popupH)})
+                tween(list, 0.18, {Size = UDim2.new(1, -20, 0, popupH)})
             end
 
             chosen.MouseButton1Click:Connect(function()
@@ -2051,7 +2045,7 @@ function OpenHubUI:CreateWindow(config)
                         local a, s = obj.AbsolutePosition, obj.AbsoluteSize
                         return pos.X >= a.X and pos.X <= a.X + s.X and pos.Y >= a.Y and pos.Y <= a.Y + s.Y
                     end
-                    if not inside(list) and not inside(chosen) then
+                    if not inside(frame) then
                         closeList()
                     end
                 end
@@ -2075,6 +2069,7 @@ function OpenHubUI:CreateWindow(config)
                 chosen.TextColor3 = t.Text
                 chosenArrow.ImageColor3 = t.Muted
                 list.BackgroundColor3 = t.Panel
+                scroll.ScrollBarImageColor3 = t.Accent
             end
             return addElement(item)
         end
@@ -2141,6 +2136,7 @@ function OpenHubUI:CreateWindow(config)
             local h, sat, val = color:ToHSV()
             local alpha = 1
             local frame = elementFrame(cfg.Name or "Color", 44)
+            frame.ClipsDescendants = true
             local label = make("TextLabel", {
                 BackgroundTransparency = 1,
                 Position = UDim2.fromOffset(12, 0),
@@ -2155,14 +2151,26 @@ function OpenHubUI:CreateWindow(config)
             local swatch = make("TextButton", {
                 AnchorPoint = Vector2.new(1, 0.5),
                 Position = UDim2.new(1, -12, 0.5, 0),
-                Size = UDim2.fromOffset(46, 24),
+                Size = UDim2.fromOffset(26, 26),
                 BackgroundColor3 = color,
                 Text = "",
                 AutoButtonColor = false,
                 ZIndex = 6
             }, frame)
-            corner(swatch, 8)
-            stroke(swatch, Color3.new(1, 1, 1), 0.7, 1)
+            corner(swatch, 13)
+            stroke(swatch, Color3.new(1, 1, 1), 0.55, 1)
+            local inlineHex = make("TextLabel", {
+                AnchorPoint = Vector2.new(1, 0.5),
+                Position = UDim2.new(1, -48, 0.5, 0),
+                Size = UDim2.fromOffset(88, 24),
+                BackgroundTransparency = 1,
+                Text = string.format("#%02X%02X%02X", math.floor(color.R * 255), math.floor(color.G * 255), math.floor(color.B * 255)),
+                Font = Enum.Font.GothamMedium,
+                TextSize = 11,
+                TextColor3 = theme.Text,
+                TextXAlignment = Enum.TextXAlignment.Right,
+                ZIndex = 6
+            }, frame)
 
             local PW, PH = 244, 286
             local popup = make("Frame", {
@@ -2172,9 +2180,10 @@ function OpenHubUI:CreateWindow(config)
                 BackgroundTransparency = 0.02,
                 BorderSizePixel = 0,
                 Visible = false,
-                ZIndex = 1000,
-                ClipsDescendants = false
-            }, gui)
+                ZIndex = 20,
+                ClipsDescendants = true,
+                Position = UDim2.fromOffset(0, 44)
+            }, frame)
             corner(popup, 14)
             stroke(popup, theme.Accent, 0.5, 1)
 
@@ -2206,7 +2215,7 @@ function OpenHubUI:CreateWindow(config)
             }, header)
 
             local PAD = 14
-            local SVW, SVH = PW - PAD * 2, 118
+            local SVW, SVH = PW - PAD * 2, 132
             local svBox = make("Frame", {
                 Position = UDim2.fromOffset(PAD, 40),
                 Size = UDim2.fromOffset(SVW, SVH),
@@ -2255,7 +2264,7 @@ function OpenHubUI:CreateWindow(config)
                 ZIndex = 1005
             }, svBox)
 
-            local hueY = 168
+            local hueY = 182
             local hueTrack = make("Frame", {
                 Position = UDim2.fromOffset(PAD, hueY),
                 Size = UDim2.fromOffset(SVW, 12),
@@ -2294,7 +2303,7 @@ function OpenHubUI:CreateWindow(config)
                 ZIndex = 1003
             }, hueTrack)
 
-            local alphaY = 190
+            local alphaY = 204
             local alphaTrack = make("Frame", {
                 Position = UDim2.fromOffset(PAD, alphaY),
                 Size = UDim2.fromOffset(SVW, 12),
@@ -2333,16 +2342,16 @@ function OpenHubUI:CreateWindow(config)
             }, alphaTrack)
 
             local preview = make("Frame", {
-                Position = UDim2.fromOffset(PAD, 216),
-                Size = UDim2.fromOffset(42, 26),
+                Position = UDim2.fromOffset(PAD, 230),
+                Size = UDim2.fromOffset(26, 26),
                 BackgroundColor3 = color,
                 BorderSizePixel = 0,
                 ZIndex = 1002
             }, popup)
-            corner(preview, 7)
+            corner(preview, 13)
             stroke(preview, Color3.new(1, 1, 1), 0.7, 1)
             local hexBox = make("TextBox", {
-                Position = UDim2.fromOffset(PAD + 52, 216),
+                Position = UDim2.fromOffset(PAD + 52, 230),
                 Size = UDim2.fromOffset(SVW - 52, 26),
                 BackgroundColor3 = theme.Surface,
                 BackgroundTransparency = 0.1,
@@ -2358,68 +2367,11 @@ function OpenHubUI:CreateWindow(config)
             corner(hexBox, 7)
 
             local applyColor
-            local presetColors = {
-                Color3.fromRGB(235, 87, 87), Color3.fromRGB(255, 168, 76),
-                Color3.fromRGB(255, 219, 92), Color3.fromRGB(76, 201, 120),
-                Color3.fromRGB(76, 170, 255), Color3.fromRGB(130, 105, 255),
-                Color3.fromRGB(210, 93, 255), Color3.fromRGB(245, 247, 255)
-            }
-            local presetY = 256
-            for index, preset in ipairs(presetColors) do
-                local presetButton = make("TextButton", {
-                    Position = UDim2.fromOffset(PAD + (index - 1) * 26, presetY),
-                    Size = UDim2.fromOffset(20, 20),
-                    BackgroundColor3 = preset,
-                    Text = "",
-                    AutoButtonColor = false,
-                    ZIndex = 1002
-                }, popup)
-                corner(presetButton, 10)
-                stroke(presetButton, Color3.new(1, 1, 1), 0.7, 1)
-                presetButton.MouseButton1Click:Connect(function()
-                    color = preset
-                    h, sat, val = color:ToHSV()
-                    applyColor(true)
-                end)
-            end
-
-            local copyButton = make("TextButton", {
-                Position = UDim2.fromOffset(PAD, 322),
-                Size = UDim2.fromOffset(96, 24),
-                BackgroundColor3 = theme.Surface,
-                BackgroundTransparency = 0.1,
-                Text = "Copy HEX",
-                Font = Enum.Font.GothamMedium,
-                TextSize = 10,
-                TextColor3 = theme.Text,
-                AutoButtonColor = false,
-                ZIndex = 1002
-            }, popup)
-            corner(copyButton, 7)
-            local pasteButton = copyButton:Clone()
-            pasteButton.Name = "PasteHEX"
-            pasteButton.Position = UDim2.fromOffset(PAD + 108, 322)
-            pasteButton.Text = "Paste HEX"
-            pasteButton.Parent = popup
-            copyButton.MouseButton1Click:Connect(function()
-                pcall(function()
-                    if setclipboard then setclipboard(hexBox.Text) elseif toclipboard then toclipboard(hexBox.Text) end
-                end)
-            end)
-            pasteButton.MouseButton1Click:Connect(function()
-                local value
-                pcall(function() if getclipboard then value = getclipboard() end end)
-                local parsed = value and normalizeColor(value, nil)
-                if parsed then
-                    color = parsed
-                    h, sat, val = color:ToHSV()
-                    applyColor(true)
-                end
-            end)
 
             applyColor = function(fire)
                 color = Color3.fromHSV(h, sat, val)
                 swatch.BackgroundColor3 = color
+                inlineHex.Text = string.format("#%02X%02X%02X", math.floor(color.R * 255), math.floor(color.G * 255), math.floor(color.B * 255))
                 preview.BackgroundColor3 = color
                 svBox.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
                 svKnob.Position = UDim2.new(sat, 0, 1 - val, 0)
@@ -2493,22 +2445,23 @@ function OpenHubUI:CreateWindow(config)
 
             local open = false
             local function positionPopup()
-                local rAbs, rSize = root.AbsolutePosition, root.AbsoluteSize
-                local px = rAbs.X + (rSize.X - PW) / 2
-                local py = rAbs.Y + (rSize.Y - PH) / 2
-                popup.Position = UDim2.fromOffset(
-                    math.clamp(px, rAbs.X + 6, rAbs.X + rSize.X - PW - 6),
-                    math.clamp(py, rAbs.Y + 6, rAbs.Y + rSize.Y - PH - 6)
-                )
+                popup.Position = UDim2.fromOffset(0, 44)
             end
+
             closeButton.MouseButton1Click:Connect(function()
                 open = false
                 popup.Visible = false
+                tween(frame, 0.18, {Size = UDim2.new(1, 0, 0, 44)})
             end)
             swatch.MouseButton1Click:Connect(function()
                 open = not open
                 popup.Visible = open
-                if open then positionPopup() end
+                if open then
+                    positionPopup()
+                    tween(frame, 0.22, {Size = UDim2.new(1, 0, 0, 44 + PH)})
+                else
+                    tween(frame, 0.18, {Size = UDim2.new(1, 0, 0, 44)})
+                end
             end)
             local outsideConn = UserInputService.InputBegan:Connect(function(input)
                 if not open then return end
@@ -2518,9 +2471,10 @@ function OpenHubUI:CreateWindow(config)
                         local aPos, aSize = obj.AbsolutePosition, obj.AbsoluteSize
                         return pos.X >= aPos.X and pos.X <= aPos.X + aSize.X and pos.Y >= aPos.Y and pos.Y <= aPos.Y + aSize.Y
                     end
-                    if not inside(popup) and not inside(swatch) then
+                    if not inside(frame) then
                         open = false
                         popup.Visible = false
+                        tween(frame, 0.18, {Size = UDim2.new(1, 0, 0, 44)})
                     end
                 end
             end)
@@ -2539,10 +2493,7 @@ function OpenHubUI:CreateWindow(config)
                 closeButton.ImageColor3 = t.Muted
                 hexBox.BackgroundColor3 = t.Surface
                 hexBox.TextColor3 = t.Text
-                copyButton.BackgroundColor3 = t.Surface
-                pasteButton.BackgroundColor3 = t.Surface
-                copyButton.TextColor3 = t.Text
-                pasteButton.TextColor3 = t.Text
+                inlineHex.TextColor3 = t.Text
             end
             return addElement(item)
         end

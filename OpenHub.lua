@@ -1071,8 +1071,11 @@ function OpenHubUI:CreateWindow(config)
         {Object = content, Radius = 12, Kind = "surface"},
         {Object = openButton, Radius = 13, Kind = "surface"}
     }
-    local darkBlueLayers, darkBlueRims = {}, {}
-    local darkBlueLayerByTarget, darkBlueRimByTarget = {}, {}
+    local darkBlueLayers = {}
+    local darkBlueLayerByTarget = {}
+    local themeEdgeRims = {}
+    local themeEdgeRimByTarget = {}
+    local themeEdgeLightsEnabled = false
     local darkBlueEnabled = false
 
     local function makeDarkBlueLayer(host, radius, color, bgTransparency, rotation, duration, transparency, zIndex)
@@ -1112,28 +1115,50 @@ function OpenHubUI:CreateWindow(config)
         return layer
     end
 
-    local function makeDarkBlueRim(target)
-        if darkBlueRimByTarget[target] then return end
-        local rim = stroke(target, theme.Accent, 1, 1.15)
+    local function themeEdgeColorSequence()
+        local accent = theme.Accent
+        local accent2 = theme.Accent2 or theme.Accent
+        return ColorSequence.new({
+            ColorSequenceKeypoint.new(0, accent),
+            ColorSequenceKeypoint.new(0.34, accent),
+            ColorSequenceKeypoint.new(0.44, accent2),
+            ColorSequenceKeypoint.new(0.50, Color3.new(1, 1, 1)),
+            ColorSequenceKeypoint.new(0.56, accent2),
+            ColorSequenceKeypoint.new(0.68, accent),
+            ColorSequenceKeypoint.new(1, accent)
+        })
+    end
+
+    local function makeThemeEdgeRim(target)
+        if themeEdgeRimByTarget[target] then return themeEdgeRimByTarget[target] end
+        local rim = stroke(target, theme.Accent, 0.18, 1.5)
         local gradient = make("UIGradient", {
-            Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, Color3.fromRGB(8, 24, 72)),
-                ColorSequenceKeypoint.new(0.36, Color3.fromRGB(30, 100, 230)),
-                ColorSequenceKeypoint.new(0.47, Color3.fromRGB(135, 195, 255)),
-                ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 247, 255)),
-                ColorSequenceKeypoint.new(0.53, Color3.fromRGB(100, 170, 255)),
-                ColorSequenceKeypoint.new(0.68, Color3.fromRGB(25, 78, 195)),
-                ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 24, 72))
-            }),
-            Offset = Vector2.new(-1, 0)
+            Color = themeEdgeColorSequence(),
+            Offset = Vector2.new(-1, 0),
+            Rotation = 0
         }, rim)
         local animation = TweenService:Create(gradient, TweenInfo.new(
-            3.4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1
+            3.2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1
         ), {Offset = Vector2.new(1, 0)})
         animation:Play()
-        local record = {Object = rim, Animation = animation}
-        darkBlueRimByTarget[target] = record
-        table.insert(darkBlueRims, record)
+        local record = {Object = rim, Gradient = gradient, Animation = animation}
+        themeEdgeRimByTarget[target] = record
+        table.insert(themeEdgeRims, record)
+        return record
+    end
+
+    local function setThemeEdgeLights(enabled)
+        themeEdgeLightsEnabled = enabled == true and theme.Motion ~= "DarkBlue"
+        if themeEdgeLightsEnabled then
+            for _, target in ipairs(darkBlueTargets) do
+                makeThemeEdgeRim(target.Object)
+            end
+        end
+        for _, record in ipairs(themeEdgeRims) do
+            record.Object.Color = theme.Accent
+            record.Gradient.Color = themeEdgeColorSequence()
+            record.Object.Transparency = themeEdgeLightsEnabled and 0.18 or 1
+        end
     end
 
     local function addDarkBlueTarget(target, radius, kind)
@@ -1141,6 +1166,9 @@ function OpenHubUI:CreateWindow(config)
             if record.Object == target then return end
         end
         table.insert(darkBlueTargets, {Object = target, Radius = radius or 10, Kind = kind or "surface"})
+        if themeEdgeLightsEnabled then
+            makeThemeEdgeRim(target)
+        end
         if darkBlueEnabled then
             darkBlueLayerByTarget[target] = true
             makeDarkBlueLayer(target, radius or 10, Color3.fromRGB(45, 115, 255), 0.86, 18, 4.2, {
@@ -1152,7 +1180,6 @@ function OpenHubUI:CreateWindow(config)
                 NumberSequenceKeypoint.new(0.68, 1),
                 NumberSequenceKeypoint.new(1, 1)
             }, target.ZIndex)
-            makeDarkBlueRim(target)
         end
     end
 
@@ -1191,18 +1218,14 @@ function OpenHubUI:CreateWindow(config)
                         }, host.ZIndex)
                     end
                 end
-                makeDarkBlueRim(target.Object)
             end
-            makeDarkBlueRim(rootStroke.Parent)
         end
         for _, effect in ipairs(darkBlueLayers) do
             effect.Object.Visible = darkBlueEnabled
         end
-        for _, effect in ipairs(darkBlueRims) do
-            effect.Object.Transparency = darkBlueEnabled and 0.28 or 1
-        end
     end
 
+    setThemeEdgeLights(theme.Motion ~= "DarkBlue")
     setDarkBlueAnimations(theme.Motion == "DarkBlue")
 
     local function applyTheme(newTheme, newName)
@@ -1250,6 +1273,7 @@ function OpenHubUI:CreateWindow(config)
         for _, tab in ipairs(state.Tabs) do
             tab:UpdateTheme(theme)
         end
+        setThemeEdgeLights(theme.Motion ~= "DarkBlue")
         setDarkBlueAnimations(theme.Motion == "DarkBlue")
     end
 

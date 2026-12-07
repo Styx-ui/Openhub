@@ -77,6 +77,20 @@ OpenHubUI.Themes = {
         Acrylic = 0.40,
         Glass = 0.50
     },
+    DarkBlue = {
+        Background = Color3.fromRGB(3, 4, 8),
+        Panel = Color3.fromRGB(7, 9, 15),
+        Surface = Color3.fromRGB(13, 16, 24),
+        Accent = Color3.fromRGB(55, 125, 255),
+        Accent2 = Color3.fromRGB(105, 175, 255),
+        Text = Color3.fromRGB(240, 247, 255),
+        Muted = Color3.fromRGB(142, 160, 190),
+        Stroke = Color3.fromRGB(52, 112, 235),
+        Transparency = 0.18,
+        Acrylic = 0.38,
+        Glass = 0.46,
+        Motion = "DarkBlue"
+    },
     Aurora = {
         Background = Color3.fromRGB(4, 12, 14),
         Panel = Color3.fromRGB(8, 18, 22),
@@ -160,6 +174,7 @@ OpenHubUI.Themes = {
 OpenHubUI.DefaultThemes = {
     Midnight = true,
     Obsidian = true,
+    DarkBlue = true,
     Aurora = true,
     Crimson = true,
     Sapphire = true,
@@ -1008,6 +1023,138 @@ function OpenHubUI:CreateWindow(config)
     end
     updateScale()
 
+    local darkBlueTargets = {
+        {Object = root, Radius = 16, Kind = "root"},
+        {Object = header, Radius = 0, Kind = "surface"},
+        {Object = nav, Radius = 12, Kind = "surface"},
+        {Object = content, Radius = 12, Kind = "surface"},
+        {Object = openButton, Radius = 13, Kind = "surface"}
+    }
+    local darkBlueLayers, darkBlueRims = {}, {}
+    local darkBlueLayerByTarget, darkBlueRimByTarget = {}, {}
+    local darkBlueEnabled = false
+
+    local function makeDarkBlueLayer(host, radius, color, bgTransparency, rotation, duration, transparency, zIndex)
+        local layer = make("Frame", {
+            Name = "DarkBlueMovingLight",
+            Position = UDim2.fromScale(0, 0),
+            Size = UDim2.fromScale(1, 1),
+            BackgroundColor3 = color,
+            BackgroundTransparency = bgTransparency,
+            BorderSizePixel = 0,
+            ClipsDescendants = true,
+            Active = false,
+            Selectable = false,
+            Visible = darkBlueEnabled,
+            ZIndex = zIndex or host.ZIndex
+        }, host)
+        corner(layer, radius)
+        local gradient = make("UIGradient", {
+            Rotation = rotation,
+            Offset = Vector2.new(-1, 0),
+            Transparency = NumberSequence.new(transparency)
+        }, layer)
+        local animation = TweenService:Create(gradient, TweenInfo.new(
+            duration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1
+        ), {Offset = Vector2.new(1, 0)})
+        animation:Play()
+        table.insert(darkBlueLayers, {Object = layer, Animation = animation})
+        return layer
+    end
+
+    local function makeDarkBlueRim(target)
+        if darkBlueRimByTarget[target] then return end
+        local rim = stroke(target, theme.Accent, 1, 1.15)
+        local gradient = make("UIGradient", {
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(8, 24, 72)),
+                ColorSequenceKeypoint.new(0.36, Color3.fromRGB(30, 100, 230)),
+                ColorSequenceKeypoint.new(0.47, Color3.fromRGB(135, 195, 255)),
+                ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 247, 255)),
+                ColorSequenceKeypoint.new(0.53, Color3.fromRGB(100, 170, 255)),
+                ColorSequenceKeypoint.new(0.68, Color3.fromRGB(25, 78, 195)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 24, 72))
+            }),
+            Offset = Vector2.new(-1, 0)
+        }, rim)
+        local animation = TweenService:Create(gradient, TweenInfo.new(
+            3.4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1
+        ), {Offset = Vector2.new(1, 0)})
+        animation:Play()
+        local record = {Object = rim, Animation = animation}
+        darkBlueRimByTarget[target] = record
+        table.insert(darkBlueRims, record)
+    end
+
+    local function addDarkBlueTarget(target, radius, kind)
+        for _, record in ipairs(darkBlueTargets) do
+            if record.Object == target then return end
+        end
+        table.insert(darkBlueTargets, {Object = target, Radius = radius or 10, Kind = kind or "surface"})
+        if darkBlueEnabled then
+            darkBlueLayerByTarget[target] = true
+            makeDarkBlueLayer(target, radius or 10, Color3.fromRGB(45, 115, 255), 0.86, 18, 4.2, {
+                NumberSequenceKeypoint.new(0, 1),
+                NumberSequenceKeypoint.new(0.40, 1),
+                NumberSequenceKeypoint.new(0.48, 0.42),
+                NumberSequenceKeypoint.new(0.52, 0.16),
+                NumberSequenceKeypoint.new(0.60, 0.52),
+                NumberSequenceKeypoint.new(0.68, 1),
+                NumberSequenceKeypoint.new(1, 1)
+            }, target.ZIndex)
+            makeDarkBlueRim(target)
+        end
+    end
+
+    local function setDarkBlueAnimations(enabled)
+        darkBlueEnabled = enabled == true
+        if darkBlueEnabled then
+            for _, target in ipairs(darkBlueTargets) do
+                if not darkBlueLayerByTarget[target.Object] then
+                    local host, radius = target.Object, target.Radius
+                    darkBlueLayerByTarget[host] = true
+                    if target.Kind == "root" then
+                        makeDarkBlueLayer(host, radius, Color3.fromRGB(1, 6, 24), 0.62, 18, 5.2, {
+                            NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.39, 1),
+                            NumberSequenceKeypoint.new(0.47, 0.72), NumberSequenceKeypoint.new(0.5, 0.18),
+                            NumberSequenceKeypoint.new(0.54, 0.7), NumberSequenceKeypoint.new(0.63, 1),
+                            NumberSequenceKeypoint.new(1, 1)
+                        }, 2)
+                        makeDarkBlueLayer(host, radius, Color3.fromRGB(45, 115, 255), 0.8, 18, 3.3, {
+                            NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.42, 1),
+                            NumberSequenceKeypoint.new(0.48, 0.26), NumberSequenceKeypoint.new(0.52, 0.08),
+                            NumberSequenceKeypoint.new(0.57, 0.42), NumberSequenceKeypoint.new(0.66, 1),
+                            NumberSequenceKeypoint.new(1, 1)
+                        }, 2)
+                        makeDarkBlueLayer(host, radius, Color3.fromRGB(90, 165, 255), 0.87, 112, 4.1, {
+                            NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.43, 1),
+                            NumberSequenceKeypoint.new(0.49, 0.22), NumberSequenceKeypoint.new(0.53, 0.1),
+                            NumberSequenceKeypoint.new(0.59, 0.52), NumberSequenceKeypoint.new(0.67, 1),
+                            NumberSequenceKeypoint.new(1, 1)
+                        }, 2)
+                    else
+                        makeDarkBlueLayer(host, radius, Color3.fromRGB(45, 115, 255), 0.86, 18, 4.2, {
+                            NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.40, 1),
+                            NumberSequenceKeypoint.new(0.48, 0.42), NumberSequenceKeypoint.new(0.52, 0.16),
+                            NumberSequenceKeypoint.new(0.60, 0.52), NumberSequenceKeypoint.new(0.68, 1),
+                            NumberSequenceKeypoint.new(1, 1)
+                        }, host.ZIndex)
+                    end
+                end
+                makeDarkBlueRim(target.Object)
+            end
+            makeDarkBlueRim(rootStroke.Parent)
+        end
+        for _, effect in ipairs(darkBlueLayers) do
+            effect.Object.Visible = darkBlueEnabled
+        end
+        for _, effect in ipairs(darkBlueRims) do
+            effect.Object.Transparency = darkBlueEnabled and 0.28 or 1
+        end
+    end
+
+    setDarkBlueAnimations(theme.Motion == "DarkBlue")
+
     local function applyTheme(newTheme, newName)
         theme = deepCopy(newTheme)
         state.Theme = theme
@@ -1052,6 +1199,7 @@ function OpenHubUI:CreateWindow(config)
         for _, tab in ipairs(state.Tabs) do
             tab:UpdateTheme(theme)
         end
+        setDarkBlueAnimations(theme.Motion == "DarkBlue")
     end
 
     function state:SetTheme(name)
@@ -1462,6 +1610,7 @@ function OpenHubUI:CreateWindow(config)
             }, page)
             corner(frame, 10)
             stroke(frame, Color3.new(1, 1, 1), 0.9, 1)
+            addDarkBlueTarget(frame, 10, "surface")
             return frame
         end
 
@@ -2137,12 +2286,13 @@ function OpenHubUI:CreateWindow(config)
             local alpha = 1
             local frame = elementFrame(cfg.Name or "Color", 44)
             frame.ClipsDescendants = true
+            local openRim = stroke(frame, theme.Accent, 1, 1.15)
             local label = make("TextLabel", {
                 BackgroundTransparency = 1,
                 Position = UDim2.fromOffset(12, 0),
                 Size = UDim2.new(1, -170, 0, 44),
                 Text = cfg.Name or "Color",
-                Font = Enum.Font.GothamMedium,
+                Font = Enum.Font.GothamSemibold,
                 TextSize = 12,
                 TextColor3 = theme.Text,
                 TextXAlignment = Enum.TextXAlignment.Left,
@@ -2150,29 +2300,33 @@ function OpenHubUI:CreateWindow(config)
             }, frame)
             local swatch = make("TextButton", {
                 AnchorPoint = Vector2.new(1, 0.5),
-                Position = UDim2.new(1, -112, 0, 22),
-                Size = UDim2.fromOffset(26, 26),
+                Position = UDim2.new(1, -116, 0, 22),
+                Size = UDim2.fromOffset(28, 28),
                 BackgroundColor3 = color,
+                BackgroundTransparency = 1 - alpha,
                 Text = "",
                 AutoButtonColor = false,
                 ZIndex = 6
             }, frame)
-            corner(swatch, 13)
-            stroke(swatch, Color3.new(1, 1, 1), 0.55, 1)
+            corner(swatch, 14)
+            stroke(swatch, Color3.new(1, 1, 1), 0.28, 1.2)
             local inlineHex = make("TextBox", {
                 AnchorPoint = Vector2.new(1, 0.5),
                 Position = UDim2.new(1, -12, 0, 22),
-                Size = UDim2.fromOffset(88, 24),
-                BackgroundTransparency = 1,
+                Size = UDim2.fromOffset(92, 28),
+                BackgroundColor3 = theme.Panel,
+                BackgroundTransparency = 0.18,
                 Text = string.format("#%02X%02X%02X", math.floor(color.R * 255), math.floor(color.G * 255), math.floor(color.B * 255)),
-                Font = Enum.Font.GothamMedium,
+                Font = Enum.Font.GothamBold,
                 TextSize = 11,
                 TextColor3 = theme.Text,
-                TextXAlignment = Enum.TextXAlignment.Right,
+                TextXAlignment = Enum.TextXAlignment.Center,
                 ClearTextOnFocus = false,
                 BorderSizePixel = 0,
                 ZIndex = 6
             }, frame)
+            corner(inlineHex, 8)
+            stroke(inlineHex, Color3.new(1, 1, 1), 0.88, 1)
             local PANEL_H = 164
 
             local PAD = 14
@@ -2184,7 +2338,8 @@ function OpenHubUI:CreateWindow(config)
                 BorderSizePixel = 0,
                 ZIndex = 1001
             }, frame)
-            corner(svBox, 9)
+            corner(svBox, 10)
+            stroke(svBox, Color3.new(1, 1, 1), 0.82, 1)
             local whiteLayer = make("Frame", {
                 Size = UDim2.fromScale(1, 1),
                 BackgroundColor3 = Color3.new(1, 1, 1),
@@ -2209,13 +2364,13 @@ function OpenHubUI:CreateWindow(config)
             local svKnob = make("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 Position = UDim2.new(sat, 0, 1 - val, 0),
-                Size = UDim2.fromOffset(16, 16),
+                Size = UDim2.fromOffset(18, 18),
                 BackgroundColor3 = Color3.new(1, 1, 1),
                 BorderSizePixel = 0,
                 ZIndex = 1004
             }, svBox)
-            corner(svKnob, 8)
-            stroke(svKnob, Color3.new(0, 0, 0), 0.2, 1.5)
+            corner(svKnob, 9)
+            stroke(svKnob, Color3.new(0, 0, 0), 0.12, 1.5)
             local svHit = make("TextButton", {
                 Size = UDim2.fromScale(1, 1),
                 BackgroundTransparency = 1,
@@ -2234,6 +2389,7 @@ function OpenHubUI:CreateWindow(config)
                 ZIndex = 1001
             }, frame)
             corner(hueTrack, 6)
+            stroke(hueTrack, Color3.new(1, 1, 1), 0.82, 0.8)
             make("UIGradient", {
                 Color = ColorSequence.new({
                     ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
@@ -2248,13 +2404,13 @@ function OpenHubUI:CreateWindow(config)
             local hueKnob = make("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 Position = UDim2.new(h, 0, 0.5, 0),
-                Size = UDim2.fromOffset(10, 18),
+                Size = UDim2.fromOffset(12, 20),
                 BackgroundColor3 = Color3.new(1, 1, 1),
                 BorderSizePixel = 0,
                 ZIndex = 1002
             }, hueTrack)
-            corner(hueKnob, 5)
-            stroke(hueKnob, Color3.new(0, 0, 0), 0.2, 1)
+            corner(hueKnob, 6)
+            stroke(hueKnob, Color3.new(0, 0, 0), 0.14, 1)
             local hueHit = make("TextButton", {
                 Size = UDim2.fromScale(1, 1),
                 BackgroundTransparency = 1,
@@ -2273,6 +2429,7 @@ function OpenHubUI:CreateWindow(config)
                 ZIndex = 1001
             }, frame)
             corner(alphaTrack, 6)
+            stroke(alphaTrack, Color3.new(1, 1, 1), 0.82, 0.8)
             local alphaFill = make("Frame", {
                 Size = UDim2.fromScale(1, 1),
                 BackgroundColor3 = color,
@@ -2286,13 +2443,13 @@ function OpenHubUI:CreateWindow(config)
             local alphaKnob = make("Frame", {
                 AnchorPoint = Vector2.new(0.5, 0.5),
                 Position = UDim2.new(alpha, 0, 0.5, 0),
-                Size = UDim2.fromOffset(10, 18),
+                Size = UDim2.fromOffset(12, 20),
                 BackgroundColor3 = Color3.new(1, 1, 1),
                 BorderSizePixel = 0,
                 ZIndex = 1003
             }, alphaTrack)
-            corner(alphaKnob, 5)
-            stroke(alphaKnob, Color3.new(0, 0, 0), 0.2, 1)
+            corner(alphaKnob, 6)
+            stroke(alphaKnob, Color3.new(0, 0, 0), 0.14, 1)
             local alphaHit = make("TextButton", {
                 Size = UDim2.fromScale(1, 1),
                 BackgroundTransparency = 1,
@@ -2307,6 +2464,7 @@ function OpenHubUI:CreateWindow(config)
             applyColor = function(fire)
                 color = Color3.fromHSV(h, sat, val)
                 swatch.BackgroundColor3 = color
+                swatch.BackgroundTransparency = 1 - alpha
                 svBox.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
                 svKnob.Position = UDim2.new(sat, 0, 1 - val, 0)
                 hueKnob.Position = UDim2.new(h, 0, 0.5, 0)
@@ -2381,6 +2539,7 @@ function OpenHubUI:CreateWindow(config)
             swatch.MouseButton1Click:Connect(function()
                 open = not open
                 tween(frame, 0.2, {Size = UDim2.new(1, 0, 0, open and (44 + PANEL_H) or 44)})
+                tween(openRim, 0.2, {Transparency = open and 0.48 or 1})
             end)
             local outsideConn = UserInputService.InputBegan:Connect(function(input)
                 if not open then return end
@@ -2393,13 +2552,18 @@ function OpenHubUI:CreateWindow(config)
                     if not inside(frame) then
                         open = false
                         tween(frame, 0.18, {Size = UDim2.new(1, 0, 0, 44)})
+                        tween(openRim, 0.18, {Transparency = 1})
                     end
                 end
             end)
             table.insert(state.Connections, outsideConn)
             local item = {Instance = frame}
-            function item:Set(value)
+            function item:Set(value, alphaValue)
                 if typeof(value) == "Color3" then updateFromColor(value, false) end
+                if alphaValue ~= nil then
+                    alpha = math.clamp(tonumber(alphaValue) or alpha, 0, 1)
+                    applyColor(false)
+                end
             end
             function item:Get() return color end
             function item:GetAlpha() return alpha end
@@ -2407,6 +2571,8 @@ function OpenHubUI:CreateWindow(config)
                 frame.BackgroundColor3 = t.Surface
                 label.TextColor3 = t.Text
                 inlineHex.TextColor3 = t.Text
+                inlineHex.BackgroundColor3 = t.Panel
+                openRim.Color = t.Accent
             end
             return addElement(item)
         end

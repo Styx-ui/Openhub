@@ -165,9 +165,9 @@ OpenHubUI.Themes = {
         Text = Color3.fromRGB(16, 42, 61),
         Muted = Color3.fromRGB(74, 112, 135),
         Stroke = Color3.fromRGB(82, 164, 202),
-        Transparency = 0.08,
-        Acrylic = 0.18,
-        Glass = 0.16
+        Transparency = 0,
+        Acrylic = 0,
+        Glass = 0
     },
     Ember = {
         Background = Color3.fromRGB(19, 10, 3),
@@ -906,35 +906,29 @@ function OpenHubUI:CreateWindow(config)
 
     local openDragging = false
     local openDragMoved = false
-    local openDragStart
-    local openDragOffset
-    local openDragInput
+    local openDragStart = Vector2.new()
+    local openDragStartPos = openButton.Position
     openDragHitbox.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             openDragging = true
             openDragMoved = false
             suppressOpenClick = false
-            openDragInput = input
             openDragStart = input.Position
-            openDragOffset = input.Position - openButton.AbsolutePosition
+            openDragStartPos = openButton.Position
         end
     end)
     UserInputService.InputChanged:Connect(function(input)
-        if not openDragging or not openDragInput then return end
-        local mouseMove = openDragInput.UserInputType == Enum.UserInputType.MouseButton1
-            and input.UserInputType == Enum.UserInputType.MouseMovement
-        local touchMove = input == openDragInput
-        if not mouseMove and not touchMove then return end
+        if not openDragging then return end
+        if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
         local delta = input.Position - openDragStart
-        if delta.Magnitude > 4 then openDragMoved = true end
-        local size = openButton.AbsoluteSize
-        local topLeft = input.Position - openDragOffset
-        local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
-        local minY = topInset + 2
-        local x = math.clamp(topLeft.X + size.X * 0.5, size.X * 0.5, math.max(size.X * 0.5, vp.X - size.X * 0.5))
-        local y = math.clamp(topLeft.Y, minY, math.max(minY, vp.Y - size.Y - 4))
-        openButton.Position = UDim2.fromOffset(x, y)
-        if openDragMoved then suppressOpenClick = true end
+        if delta.Magnitude > 4 then
+            openDragMoved = true
+            suppressOpenClick = true
+        end
+        openButton.Position = UDim2.new(
+            openDragStartPos.X.Scale, openDragStartPos.X.Offset + delta.X,
+            openDragStartPos.Y.Scale, openDragStartPos.Y.Offset + delta.Y
+        )
     end)
 
     local dragging = false
@@ -1051,7 +1045,6 @@ function OpenHubUI:CreateWindow(config)
             dragging = false
             _drag = nil
             openDragging = false
-            openDragInput = nil
         end
     end)
 
@@ -1072,10 +1065,19 @@ function OpenHubUI:CreateWindow(config)
     local darkBlueEnabled = false
 
     local function makeDarkBlueLayer(host, radius, color, bgTransparency, rotation, duration, transparency, zIndex)
+        local layerParent = host
+        local layerPosition = UDim2.fromScale(0, 0)
+        local layerSize = UDim2.fromScale(1, 1)
+        if host == nav then
+            -- Keep the light overlay out of nav's UIListLayout so it cannot push tabs down.
+            layerParent = root
+            layerPosition = nav.Position
+            layerSize = nav.Size
+        end
         local layer = make("Frame", {
             Name = "DarkBlueMovingLight",
-            Position = UDim2.fromScale(0, 0),
-            Size = UDim2.fromScale(1, 1),
+            Position = layerPosition,
+            Size = layerSize,
             BackgroundColor3 = color,
             BackgroundTransparency = bgTransparency,
             BorderSizePixel = 0,
@@ -1084,7 +1086,7 @@ function OpenHubUI:CreateWindow(config)
             Selectable = false,
             Visible = darkBlueEnabled,
             ZIndex = zIndex or host.ZIndex
-        }, host)
+        }, layerParent)
         corner(layer, radius)
         local gradient = make("UIGradient", {
             Rotation = rotation,
@@ -1196,6 +1198,9 @@ function OpenHubUI:CreateWindow(config)
         theme = deepCopy(newTheme)
         state.Theme = theme
         state.ThemeName = newName or "Custom"
+        state.Transparency = math.clamp(tonumber(theme.Transparency) or state.Transparency, 0, 0.85)
+        state.Acrylic = math.clamp(tonumber(theme.Acrylic) or state.Acrylic, 0, 0.9)
+        state.Glass = math.clamp(tonumber(theme.Glass) or state.Glass, 0, 0.9)
         root.BackgroundColor3 = theme.Background
         root.BackgroundTransparency = state.Transparency
         darkOverlay.BackgroundColor3 = theme.Background

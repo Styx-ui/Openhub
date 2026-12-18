@@ -809,10 +809,11 @@ function OpenHubUI:CreateWindow(config)
         Size = UDim2.fromOffset(100, 22),
         Text = "Open Window",
         Font = Enum.Font.GothamBold,
-        TextSize = 12,
+        TextSize = 13,
         TextColor3 = theme.Text,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextYAlignment = Enum.TextYAlignment.Center,
+        TextTruncate = Enum.TextTruncate.AtEnd,
         ZIndex = 52
     }, openButton)
 
